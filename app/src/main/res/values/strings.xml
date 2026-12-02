@@ -315,4 +315,9 @@
     <string name="fb_general">General (%1$s)</string>
     <string name="fb_on">On</string>
     <string name="fb_off">Off</string>
+    <string name="essential_calibrate">Calibrate Essential Key</string>
+    <string name="essential_scan">Physical key code: %1$d · Tap to reset</string>
+    <string name="essential_enable">Enable the accessibility service first.</string>
+    <string name="essential_instruction">Press and release the side Essential Key only. Do not press the rear Glyph button.</string>
+    <string name="essential_confirm">Use physical key code %1$d for the Essential Key?</string>
 </resources>

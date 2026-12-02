@@ -159,9 +159,15 @@ class KeyService : AccessibilityService() {
             if (event.action == KeyEvent.ACTION_UP) quick.hide()
             return true
         }
-        if (!pm.isInteractive) noteOffKey(event)
-        // La tecla Essential llega como KEYCODE_UNKNOWN (0).
-        if (event.keyCode != KeyEvent.KEYCODE_UNKNOWN) return false
+        // Calibration is limited to the foreground dialog and consumes no remapping action.
+        if (EssentialKeyFilter.capture(event)) return true
+        val phone3 = (DeviceProfile.detect() ?: DeviceProfile.current(this)) == NothingModel.P3
+        val scan = Prefs.sp(this).getInt("essential_scan_p3", 250)
+        val essential = EssentialKeyFilter.matches(phone3, event.keyCode, event.scanCode, scan)
+        if (!pm.isInteractive) {
+            if (essential || event.keyCode != KeyEvent.KEYCODE_UNKNOWN) noteOffKey(event)
+        }
+        if (!essential) return false
         // Al empezar una pulsación nueva: con pantalla apagada y música sonando, controles multimedia;
         // si no, se elige perfil según la app de delante.
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && taps == 0) {

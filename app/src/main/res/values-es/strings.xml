@@ -315,4 +315,9 @@
     <string name="fb_general">General (%1$s)</string>
     <string name="fb_on">Activado</string>
     <string name="fb_off">Desactivado</string>
+    <string name="essential_calibrate">Calibrar tecla Essential</string>
+    <string name="essential_scan">Código físico: %1$d · Toca para restablecer</string>
+    <string name="essential_enable">Activa primero el servicio de accesibilidad.</string>
+    <string name="essential_instruction">Pulsa y suelta únicamente la tecla Essential lateral. No pulses el botón Glyph trasero.</string>
+    <string name="essential_confirm">¿Usar el código físico %1$d para la tecla Essential?</string>
 </resources>

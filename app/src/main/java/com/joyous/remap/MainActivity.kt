@@ -332,6 +332,17 @@ class MainActivity : Activity() {
         }
         top.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
         box.addView(top)
+        if ((DeviceProfile.detect() ?: model) == NothingModel.P3) {
+            box.addView(divider())
+            box.addView(pill(getString(R.string.essential_calibrate), false) { calibrateEssential() })
+            box.addView(mono(TextView(this), 10f, grey).apply {
+                text = getString(R.string.essential_scan, Prefs.sp(this@MainActivity).getInt("essential_scan_p3", 250))
+                setOnClickListener {
+                    Prefs.sp(this@MainActivity).edit().remove("essential_scan_p3").apply()
+                    rebuild()
+                }
+            })
+        }
         box.addView(slider(5, 95, Prefs.keyY(this), { getString(R.string.dev_height, it) }) {
             Prefs.setKeyY(this, it); Prefs.setPanelY(this, it); DeviceProfile.markCustom(this)
             dv.y = it; dv.invalidate()
@@ -360,6 +371,33 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(0, -1, 1f))
         }
         return row
+    }
+
+    private fun calibrateEssential() {
+        if (!isServiceEnabled()) { toast(getString(R.string.essential_enable)); return }
+        val dialog = darkDialog().setTitle(R.string.essential_calibrate)
+            .setMessage(R.string.essential_instruction)
+            .setNegativeButton(android.R.string.cancel, null).create()
+        dialog.setOnDismissListener { EssentialKeyFilter.cancel() }
+        dialog.show()
+        EssentialKeyFilter.begin { scan ->
+            runOnUiThread {
+                if (!dialog.isShowing || isFinishing) return@runOnUiThread
+                dialog.dismiss()
+                darkDialog().setTitle(R.string.essential_calibrate)
+                    .setMessage(getString(R.string.essential_confirm, scan))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        Prefs.sp(this).edit().putInt("essential_scan_p3", scan).apply()
+                        rebuild()
+                    }.show()
+            }
+        }
+    }
+
+    override fun onPause() {
+        EssentialKeyFilter.cancel()
+        super.onPause()
     }
 
     private fun pickModel() {
