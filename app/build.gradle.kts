@@ -12,7 +12,7 @@ android {
         minSdk = 33
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "100").toInt() + 100
-        versionName = "1.6.1-hub-test"
+        versionName = "1.6.2-hub-test"
     }
 
     // Firma: si existe la clave en las variables de entorno (CI) se usa; si no, la clave de depuración de Android.

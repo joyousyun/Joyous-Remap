@@ -43,6 +43,12 @@ import android.widget.Toast
 import java.text.NumberFormat
 
 internal class JoyousHub(private val context: MediaListener) {
+    companion object {
+        private var connectedHub: JoyousHub? = null
+
+        fun openActivePlayer(): Boolean = connectedHub?.openPlayer() == true
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private val prefs = context.hubPrefs()
     private val windows = context.getSystemService(WindowManager::class.java)
@@ -70,6 +76,9 @@ internal class JoyousHub(private val context: MediaListener) {
     private fun tr(es: String, en: String) = context.hubText(es, en)
     private fun on(key: String, default: Boolean = true) = prefs.getBoolean(key, default)
     private fun unlocked() = power.isInteractive && !keyguard.isKeyguardLocked
+
+    private fun canShow() = !closed && on("enabled", false) && unlocked() &&
+        Settings.canDrawOverlays(context)
 
     private val tick = object : Runnable {
         override fun run() {
@@ -107,11 +116,13 @@ internal class JoyousHub(private val context: MediaListener) {
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
         }, Context.RECEIVER_NOT_EXPORTED)
         prefs.registerOnSharedPreferenceChangeListener(preferenceChange)
+        connectedHub = this
         handler.post(tick)
     }
 
     fun close() {
         closed = true
+        if (connectedHub === this) connectedHub = null
         handler.removeCallbacksAndMessages(null)
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceChange)
         runCatching { context.unregisterReceiver(receiver) }
@@ -122,7 +133,7 @@ internal class JoyousHub(private val context: MediaListener) {
         handler.post {
             val n = item.notification
             if (closed || !on("enabled", false) || !on("alerts", false) || !unlocked() ||
-                expanded || HubSettingsVisibility.visible || item.packageName == context.packageName ||
+                expanded || item.packageName == context.packageName ||
                 item.isOngoing || n.flags and Notification.FLAG_GROUP_SUMMARY != 0 ||
                 n.category == Notification.CATEGORY_TRANSPORT ||
                 n.visibility == Notification.VISIBILITY_SECRET) return@post
@@ -171,7 +182,7 @@ internal class JoyousHub(private val context: MediaListener) {
     }
 
     private fun showNotice(text: String) {
-        if (closed || !on("enabled", false) || !unlocked() || expanded || HubSettingsVisibility.visible) return
+        if (closed || !on("enabled", false) || !unlocked() || expanded) return
         notice = text
         noticeUntil = now() + 4000
         refresh()
@@ -211,9 +222,19 @@ internal class JoyousHub(private val context: MediaListener) {
         }
     }
 
+    private fun openPlayer(): Boolean {
+        if (!canShow() || replying || !on("music")) return false
+        val title = MediaRemote.target(context)?.metadata?.description?.title
+        if (title.isNullOrBlank()) return false
+        dismissAlert()
+        notice = null
+        expanded = true
+        refresh()
+        return signature?.firstOrNull() == Mode.PLAYER
+    }
+
     private fun render() {
-        if (closed || !on("enabled", false) || !unlocked() || !Settings.canDrawOverlays(context) ||
-            HubSettingsVisibility.visible) {
+        if (!canShow()) {
             reset()
             return
         }

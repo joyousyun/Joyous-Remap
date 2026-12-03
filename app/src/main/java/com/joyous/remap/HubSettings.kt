@@ -18,8 +18,6 @@ import android.widget.Switch
 class HubSettings : Activity() {
     private val prefs by lazy { hubPrefs() }
     private var expanded = false
-    private var previewOpen = false
-    private var previewPlaying = true
     private var scroll: ScrollView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,26 +25,16 @@ class HubSettings : Activity() {
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
         expanded = savedInstanceState?.getBoolean("expanded") ?: false
-        previewOpen = savedInstanceState?.getBoolean("previewOpen") ?: false
-        previewPlaying = savedInstanceState?.getBoolean("previewPlaying") ?: true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("expanded", expanded)
-        outState.putBoolean("previewOpen", previewOpen)
-        outState.putBoolean("previewPlaying", previewPlaying)
         super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
         super.onResume()
-        HubSettingsVisibility.visible = true
         draw()
-    }
-
-    override fun onPause() {
-        HubSettingsVisibility.visible = false
-        super.onPause()
     }
 
     private fun draw() {
@@ -58,6 +46,10 @@ class HubSettings : Activity() {
         val overlayAllowed = Settings.canDrawOverlays(this)
         val listenerAllowed = MediaRemote.listenerEnabled(this)
         val accent = ColorStateList.valueOf(Prefs.color(this))
+        fun reserveHubSpace(view: ScrollView) {
+            val active = prefs.getBoolean("enabled", false) && overlayAllowed && listenerAllowed
+            view.setPadding(0, if (active) hubDp(54) else 0, 0, 0)
+        }
         fun section(title: String): LinearLayout {
             content.addView(hubLabel(title, 11f, HUB_MUTED, true).apply {
                 setPadding(hubDp(4), hubDp(20), 0, hubDp(8))
@@ -82,7 +74,10 @@ class HubSettings : Activity() {
                     intArrayOf(Prefs.color(this@HubSettings), HUB_MUTED)
                 )
                 isChecked = prefs.getBoolean(key, default)
-                setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply() }
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(key, checked).apply()
+                    if (key == "enabled") scroll?.let(::reserveHubSpace)
+                }
             }, LinearLayout.LayoutParams(-1, -2))
         }
         fun slider(box: LinearLayout, key: String, label: String, range: IntRange, default: Int) {
@@ -140,22 +135,24 @@ class HubSettings : Activity() {
         line(features)
         toggle(features, "alerts", hubText("Avisos con la pantalla desbloqueada", "Alerts while unlocked"), false)
 
-        val preview = section(hubText("VISTA PREVIA", "PREVIEW"))
-        if (previewOpen) {
-            preview.addView(hubLabel(hubText("Canción de ejemplo", "Sample track"), 15f, bold = true))
-            preview.addView(hubLabel(hubText("Reproducción de prueba", "Playback preview"), 12f, HUB_MUTED))
+        val player = section(hubText("REPRODUCTOR", "PLAYER"))
+        val playerStatus = hubLabel("", 12f, HUB_MUTED).apply {
+            visibility = View.GONE
+            setPadding(0, hubDp(8), 0, 0)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        preview.addView(hubButton(
-            if (!previewOpen) hubText("♫  Abrir reproductor", "♫  Open player")
-            else if (previewPlaying) hubText("Pausar", "Pause") else hubText("Reproducir", "Play")
-        ) {
-            if (previewOpen) previewPlaying = !previewPlaying else previewOpen = true
-            draw()
+        player.addView(hubButton(hubText("♫  Abrir reproductor", "♫  Open player")) {
+            val message = when {
+                !prefs.getBoolean("enabled", false) -> hubText("Activa el Hub.", "Enable Hub.")
+                !overlayAllowed || !listenerAllowed -> hubText("Concede ambos permisos.", "Grant both permissions.")
+                !prefs.getBoolean("music", true) -> hubText("Activa Reproducción.", "Enable Now playing.")
+                JoyousHub.openActivePlayer() -> null
+                else -> hubText("Reproduce una canción y vuelve a intentarlo.", "Play a track and try again.")
+            }
+            playerStatus.text = message.orEmpty()
+            playerStatus.visibility = if (message == null) View.GONE else View.VISIBLE
         })
-        if (previewOpen) {
-            preview.addView(hubButton(hubText("Cerrar", "Close")) { previewOpen = false; draw() },
-                LinearLayout.LayoutParams(-1, -2).apply { topMargin = hubDp(6) })
-        }
+        player.addView(playerStatus)
 
         val layout = section(hubText("APARIENCIA", "APPEARANCE"))
         layout.addView(hubButton(
@@ -183,14 +180,11 @@ class HubSettings : Activity() {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(content)
+            reserveHubSpace(this)
         }
         background.addView(next, FrameLayout.LayoutParams(-1, -1))
         scroll = next
         setContentView(background)
         next.post { next.scrollTo(0, scrollY) }
     }
-}
-
-internal object HubSettingsVisibility {
-    var visible = false
 }
