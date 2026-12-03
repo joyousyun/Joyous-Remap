@@ -270,7 +270,10 @@ class MainActivity : Activity() {
     private fun menuCard(): View {
         val box = cardBox()
         (box.layoutParams as LinearLayout.LayoutParams).topMargin = px(20)
-        box.addView(pill("JOYOUS HUB · TEST", false) { startActivity(Intent(this, HubSettings::class.java)) })
+        box.addView(simpleRow(DotIconView.QUICK, "Joyous Hub",
+            hubText("Reproducción y avisos", "Playback and alerts")) {
+            startActivity(Intent(this, HubSettings::class.java))
+        })
         box.addView(divider())
         box.addView(menuRow(DotIconView.QUICK, R.string.menu_quick, R.string.menu_quick_sub, "quick"))
         box.addView(divider())

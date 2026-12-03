@@ -73,7 +73,7 @@ object MediaRemote {
             s.packageName != c.packageName && (playing(st) ||
                 (st.state == PlaybackState.STATE_PAUSED && now - st.lastPositionUpdateTime < PAUSED_MAX_MS))
         }
-        return ok.firstOrNull { playing(it.playbackState!!) } ?: ok.firstOrNull()
+        return ok.firstOrNull { it.playbackState?.let(::playing) == true } ?: ok.firstOrNull()
     }
 
     /** Texto "app · estado" de la sesión que se controlaría ahora, o null. */
@@ -92,6 +92,10 @@ object MediaRemote {
     /** Envía la orden solo si la sesión dice que la admite; devuelve si se envió. */
     fun send(c: Context, a: MediaAct): Boolean {
         val ctl = target(c) ?: return false
+        return send(ctl, a)
+    }
+
+    internal fun send(ctl: MediaController, a: MediaAct): Boolean {
         val st = ctl.playbackState ?: return false
         val acts = st.actions
         val tc = ctl.transportControls

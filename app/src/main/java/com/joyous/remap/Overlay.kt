@@ -643,22 +643,25 @@ class TorchPanel(private val ctx: Context) {
     private var dir = 1f // +1 lateral derecho, -1 lateral izquierdo
     private val autoHide = Runnable { hide() }
 
-    fun show(maxLvl: Int, color: Int, onLevel: (Int) -> Unit, onOff: () -> Unit) {
+    fun show(maxLvl: Int, color: Int, compact: Boolean, onLevel: (Int) -> Unit, onOff: () -> Unit) {
         hide(false)
         val shape = Prefs.panelShape(ctx)
-        val fx = Prefs.panelFx(ctx)
+        val fx = if (compact) PanelFx.FADE else Prefs.panelFx(ctx)
         val scale = Prefs.panelSize(ctx) / 100f
-        val w = ((if (shape == PanelShape.RECT) 64 else 140) * scale * d).toInt()
-        val h = ((if (shape == PanelShape.RECT) 220 else 140) * scale * d).toInt()
-        val offH = (36 * d).toInt()
+        val w = if (compact) ctx.hubDp(48) else ((if (shape == PanelShape.RECT) 64 else 140) * scale * d).toInt()
+        val h = if (compact) ctx.hubDp(128) else ((if (shape == PanelShape.RECT) 220 else 140) * scale * d).toInt()
+        val offH = ctx.hubDp(if (compact) 44 else 36)
         val gap = (8 * d).toInt()
         val total = h + gap + offH
 
         val steps = Prefs.stepsCount(ctx)
         var lastIdx = Prefs.panelIdx(ctx)
-        val slider = SideSlider(ctx, color, Prefs.panelRadius(ctx) * d, steps, Prefs.panelText(ctx),
-            Prefs.panelStyle(ctx), Prefs.panelBorder(ctx) * d, Prefs.panelBorderColor(ctx),
-            Prefs.panelAnim(ctx), Prefs.panelBarFx(ctx)).apply {
+        val slider = SideSlider(ctx, if (compact) 0xffe6e6e6.toInt() else color,
+            if (compact) 14 * d else Prefs.panelRadius(ctx) * d, steps, Prefs.panelText(ctx),
+            if (compact) PanelStyle.BARS else Prefs.panelStyle(ctx),
+            if (compact) d else Prefs.panelBorder(ctx) * d,
+            if (compact) 0xff444444.toInt() else Prefs.panelBorderColor(ctx),
+            !compact && Prefs.panelAnim(ctx), Prefs.panelBarFx(ctx)).apply {
             fraction = lastIdx / (steps - 1f)
             interactive = true
             onFraction = { f ->
@@ -674,9 +677,9 @@ class TorchPanel(private val ctx: Context) {
                 if (dragging) handler.removeCallbacks(autoHide) else schedule()
             }
         }
-        val off = PowerIconView(ctx, Prefs.panelText(ctx)).apply {
+        val off = PowerIconView(ctx, if (compact) Color.WHITE else Prefs.panelText(ctx)).apply {
             contentDescription = ctx.getString(R.string.btn_off_desc)
-            background = GradientDrawable().apply {
+            background = if (compact) ctx.hubSurface(14) else GradientDrawable().apply {
                 setColor(0xF2101010.toInt())
                 cornerRadius = minOf(Prefs.panelRadius(ctx) * d, offH / 2f)
                 setStroke((Prefs.panelBorder(ctx) * d).toInt(), Prefs.panelBorderColor(ctx))

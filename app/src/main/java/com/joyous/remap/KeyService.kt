@@ -626,7 +626,7 @@ class KeyService : AccessibilityService() {
         } catch (e: Exception) {
         }
         panel.hide()
-        flashOff(R.string.lbl_torch_off)
+        if (!hubPrefs().getBoolean("enabled", false)) flashOff(R.string.lbl_torch_off)
     }
 
     private fun toggleTorch() {
@@ -641,8 +641,9 @@ class KeyService : AccessibilityService() {
             } else {
                 val idx = Prefs.panelIdx(this)
                 stepFlash(Prefs.flashLevel(this, idx, maxLevel))
-                flash(R.string.lbl_torch_on)
-                panel.show(maxLevel, Prefs.panelColor(this), { stepFlash(it) }, { turnOffTorch() })
+                val compact = hubPrefs().getBoolean("enabled", false)
+                if (!compact) flash(R.string.lbl_torch_on)
+                panel.show(maxLevel, Prefs.panelColor(this), compact, { stepFlash(it) }, { turnOffTorch() })
             }
         } catch (e: Exception) {
             flash(R.string.lbl_torch_err)
