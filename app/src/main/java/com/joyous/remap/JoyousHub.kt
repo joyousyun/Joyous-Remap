@@ -158,9 +158,10 @@ internal class JoyousHub(private val context: MediaListener) {
         val microamps = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
         val millivolts = intent.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0)
         val text = buildList {
-            add(tr("Cargando", "Charging"))
+            val charging = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING
+            add(if (charging) tr("Cargando", "Charging") else tr("Cargador conectado", "Charger connected"))
             if (level in 0..scale) add("${level * 100 / scale}%")
-            if (microamps > 0 && millivolts > 0) {
+            if (charging && microamps > 0 && millivolts > 0) {
                 val watts = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }
                     .format(microamps.toDouble() * millivolts / 1e9)
                 add(tr("≈ $watts W en batería", "≈ $watts W at battery"))
@@ -269,7 +270,8 @@ internal class JoyousHub(private val context: MediaListener) {
         val font = prefs.getInt("font", 15).coerceIn(12, 22).toFloat()
         val key = listOf(mode, replying, item?.key, notice.takeIf { mode == Mode.EVENT },
             token.takeIf { mode == Mode.PLAYER }, title.takeIf { mode == Mode.PLAYER },
-            artist.takeIf { mode == Mode.PLAYER }, art, playing.takeIf { mode == Mode.PLAYER || mode == Mode.PLAYER_CHIP },
+            artist.takeIf { mode == Mode.PLAYER }, metadata?.description?.mediaId?.takeIf { mode == Mode.PLAYER },
+            (art != null), playing.takeIf { mode == Mode.PLAYER || mode == Mode.PLAYER_CHIP },
             playback?.actions?.takeIf { mode == Mode.PLAYER }, metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
                 ?.takeIf { mode == Mode.PLAYER }, width, x, y, maxPanelHeight, font, Prefs.color(context), Lang.get(context))
         if (signature == key && root != null) {
