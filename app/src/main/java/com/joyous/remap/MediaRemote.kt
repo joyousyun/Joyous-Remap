@@ -14,7 +14,14 @@ import android.service.notification.NotificationListenerService
  * Hace falta un servicio de escucha de notificaciones (vacío, no lee nada) porque Android solo deja
  * listar las sesiones multimedia a una app con ese acceso concedido por el usuario.
  */
-class MediaListener : NotificationListenerService()
+class MediaListener : NotificationListenerService() {
+    private var hub: JoyousHub? = null
+    override fun onListenerConnected() { super.onListenerConnected(); hub?.close(); hub = JoyousHub(this).also { it.start() } }
+    override fun onListenerDisconnected() { hub?.close(); hub = null; super.onListenerDisconnected() }
+    override fun onDestroy() { hub?.close(); hub = null; super.onDestroy() }
+    override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification) { hub?.posted(sbn) }
+    override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification) { hub?.removed(sbn.key) }
+}
 
 enum class MediaAct(val id: String, val label: Int) {
     NONE("none", R.string.ma_none),

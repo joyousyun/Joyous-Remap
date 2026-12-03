@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Joyous Remap</string>
+    <string name="app_name">Joyous Remap Hub Test</string>
     <string name="service_description">Detects the Essential key, shows an on-screen notice and runs the action you chose. In camera mode it looks for the shutter button to take the photo. Nothing on screen is stored or sent.</string>
     <string name="subtitle">ESSENTIAL KEY</string>
 

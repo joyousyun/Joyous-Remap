@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Joyous Remap</string>
+    <string name="app_name">Joyous Remap Hub Test</string>
     <string name="service_description">Detecta la tecla Essential, muestra un aviso en pantalla y ejecuta la acción que elijas. En modo cámara busca el botón de disparo para hacer la foto. No se guarda ni se envía nada de la pantalla.</string>
     <string name="subtitle">TECLA ESSENTIAL</string>
 
